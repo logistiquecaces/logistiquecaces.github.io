@@ -140,7 +140,40 @@ function deconnexion(){ OP = null; sessionStorage.removeItem("simulog-op"); sess
 function champScan(id, label, action, focus){
   return "<div class='scan'><span class='ico'>📷</span><div><label for='"+id+"' style='margin:0 0 4px'>"+label+"</label>"+
     "<input id='"+id+"' autocomplete='off' "+(focus ? "data-focus" : "")+" onkeydown=\"if(event.key==='Enter'){"+action+"}\"></div>"+
-    "<button class='btn mini' onclick=\""+action+"\">Valider</button></div>";
+    "<button class='btn mini' onclick=\""+action+"\">Valider</button>"+
+    "<button class='btn orange mini' title='Scanner avec la caméra' onclick=\"scanCamera('"+id+"')\">📷 Caméra</button></div>";
+}
+/* Scan par la caméra (téléphone, tablette) */
+let CAMERA = null;
+function scanCamera(cible){
+  if (typeof Html5Qrcode === "undefined") { alert("Le module caméra n'est pas chargé."); return; }
+  let fond = $("cam-fond");
+  if (!fond) {
+    fond = document.createElement("div"); fond.id = "cam-fond";
+    fond.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px";
+    fond.innerHTML = "<div style='color:#fff;font-weight:bold;margin-bottom:10px'>Vise le code-barres</div><div id='cam-lecteur' style='width:100%;max-width:480px;background:#000;border-radius:8px;overflow:hidden'></div><div id='cam-msg' style='color:#fff;margin:10px;text-align:center'></div><button class='btn rouge' onclick='fermerCamera()'>Fermer</button>";
+    document.body.appendChild(fond);
+  }
+  fond.style.display = "flex"; $("cam-msg").textContent = "";
+  const F = Html5QrcodeSupportedFormats;
+  CAMERA = new Html5Qrcode("cam-lecteur", { formatsToSupport:[F.CODE_128, F.CODE_39, F.EAN_13, F.EAN_8, F.QR_CODE], useBarCodeDetectorIfSupported:true, verbose:false });
+  CAMERA.start({ facingMode:"environment" }, { fps:10, qrbox:function(w, h){ return { width:Math.floor(w*0.85), height:Math.floor(Math.min(h, w)*0.4) }; } },
+    function(texte){
+      if (navigator.vibrate) navigator.vibrate(80);
+      fermerCamera().then(function(){
+        const champ = $(cible); if (!champ) return;
+        champ.value = texte;
+        champ.dispatchEvent(new KeyboardEvent("keydown", { key:"Enter", bubbles:true }));
+      });
+    }, function(){}
+  ).catch(function(e){
+    $("cam-msg").textContent = "Caméra inaccessible : autorise l'accès à la caméra dans le navigateur (le site doit être ouvert en https). "+(e && e.message ? e.message : "");
+  });
+}
+function fermerCamera(){
+  const fond = $("cam-fond"); if (fond) fond.style.display = "none";
+  if (CAMERA) { const c = CAMERA; CAMERA = null; return c.stop().then(function(){ c.clear(); }).catch(function(){}); }
+  return Promise.resolve();
 }
 function statut(s){
   const lib = { attendue:"Attendue", a_ranger:"À ranger", cloturee:"Clôturée", a_preparer:"À préparer", en_preparation:"En préparation", preparee:"Préparée", expediee:"Expédiée", comptage:"Comptage", ecarts:"Écarts à analyser", validee:"Validée", a_faire:"À faire", fait:"Fait", urgente:"Urgente" };
