@@ -113,7 +113,12 @@ const CHAMP_SUJET = "entry.1448527077";
 const CHAMP_NOTE = "entry.803834284";
 const SEUIL = 14;
 
-let eleve = {}, sujet = null, questions = [], reponses = [], index = 0;
+// Base Supabase « logistique » : les résultats sont aussi enregistrés ici
+// (clé publique : elle permet seulement d'AJOUTER un résultat, pas de lire les notes)
+const SUPABASE_URL = "https://tmsnqltjfdbqiuwqxqet.supabase.co";
+const SUPABASE_CLE = "sb_publishable_-paJIjI0fcDc3oFu4SW3yg_8SJOzvKF";
+
+let eleve = {}, sujet = null, questions = [], reponses = [], index = 0, debut = Date.now();
 
 function $(id) { return document.getElementById(id); }
 function montrer(id) {
@@ -149,6 +154,7 @@ function demarrer(s) {
   });
   reponses = new Array(questions.length).fill(null);
   index = 0;
+  debut = Date.now();
   afficherQuestion();
   montrer("ecran-quiz");
 }
@@ -212,9 +218,31 @@ function envoyer(note, bonnes) {
   donnees.append(CHAMP_CLASSE, eleve.classe);
   donnees.append(CHAMP_SUJET, sujet.titre);
   donnees.append(CHAMP_NOTE, note + "/20 (" + bonnes + "/" + questions.length + ")");
-  fetch(FORM_URL, { method: "POST", mode: "no-cors", body: donnees })
-    .then(function(){ zone.className = "envoi ok"; zone.textContent = "✓ Ta note a été envoyée à ton professeur."; })
-    .catch(function(){ zone.className = "envoi ko"; zone.textContent = "⚠ La note n’a pas pu être envoyée (problème de connexion). Montre cet écran à ton professeur."; });
+  // 1) Google Form (notification par e-mail au professeur)
+  const envoiForm = fetch(FORM_URL, { method: "POST", mode: "no-cors", body: donnees });
+  // 2) Base Supabase (suivi des résultats)
+  const envoiBase = fetch(SUPABASE_URL + "/rest/v1/caces_resultats", {
+    method: "POST",
+    headers: { "apikey": SUPABASE_CLE, "Content-Type": "application/json", "Prefer": "return=minimal" },
+    body: JSON.stringify({
+      nom_saisi: eleve.nom,
+      classe_saisie: eleve.classe,
+      sujet_code: sujet.id,
+      note: note,
+      note_sur: 20,
+      nb_bonnes: bonnes,
+      nb_questions: questions.length,
+      duree_secondes: Math.round((Date.now() - debut) / 1000)
+    })
+  }).then(function(r){ if (!r.ok) throw new Error("Supabase " + r.status); });
+
+  Promise.allSettled([envoiForm, envoiBase]).then(function(res){
+    if (res[0].status === "fulfilled" || res[1].status === "fulfilled") {
+      zone.className = "envoi ok"; zone.textContent = "✓ Ta note a été envoyée à ton professeur.";
+    } else {
+      zone.className = "envoi ko"; zone.textContent = "⚠ La note n’a pas pu être envoyée (problème de connexion). Montre cet écran à ton professeur.";
+    }
+  });
 }
 
 $("btn-recommencer").onclick = function(){ montrer("ecran-accueil"); };
