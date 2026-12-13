@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jeu – Préparation de commandes</title>
+<style>
+  :root { --bleu:#1e3a5f; --orange:#f28c28; --vert:#1f9d55; --rouge:#d64545; --gris:#6b7785; --fond:#f4f6f9; --b2:#c05621; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Arial, Helvetica, sans-serif; background:var(--fond); color:#1f2933; line-height:1.5; }
+  header { background:var(--bleu); color:#fff; padding:20px 16px; text-align:center; border-bottom:6px solid var(--orange); }
+  header h1 { margin:0 0 4px; font-size:1.5rem; }
+  header p { margin:0; opacity:.85; font-size:.95rem; }
+  main { max-width:860px; margin:0 auto; padding:20px 16px 40px; }
+  .carte { background:#fff; border-radius:10px; padding:18px; margin-bottom:16px; box-shadow:0 2px 8px rgba(0,0,0,.07); }
+  h2 { margin:0 0 10px; color:var(--bleu); font-size:1.2rem; }
+  h3 { margin:0 0 8px; color:var(--bleu); font-size:1rem; }
+  .aide { font-size:.88rem; color:var(--gris); }
+  .btn { background:var(--bleu); color:#fff; border:none; border-radius:8px; padding:12px 18px; font-size:1rem; font-weight:bold; cursor:pointer; }
+  .btn:disabled { background:#aab4c0; cursor:not-allowed; }
+  .btn.orange { background:var(--orange); }
+  .btn.clair { background:#fff; color:var(--bleu); border:2px solid var(--bleu); }
+  input[type=text] { width:100%; padding:12px; font-size:1rem; border:2px solid #d5dbe3; border-radius:8px; }
+  input[type=number] { width:60px; padding:8px; font-size:1rem; border:2px solid #d5dbe3; border-radius:6px; text-align:center; }
+  select { padding:9px; font-size:.95rem; border:2px solid #d5dbe3; border-radius:8px; background:#fff; max-width:100%; }
+  .entete { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .niv { display:inline-block; font-size:.78rem; font-weight:bold; color:#fff; padding:3px 10px; border-radius:12px; }
+  .niv.Débutant { background:var(--vert); } .niv.Intermédiaire { background:var(--orange); } .niv.Expert { background:var(--rouge); }
+  .barre { height:8px; background:#e3e8ef; border-radius:4px; overflow:hidden; margin-bottom:14px; }
+  .barre div { height:100%; background:var(--orange); transition:width .3s; }
+  .chrono { font-weight:bold; font-size:1.1rem; color:var(--rouge); }
+  .message { background:#fff8ec; border-left:5px solid var(--orange); padding:10px 14px; border-radius:0 8px 8px 0; margin-bottom:14px; font-size:.95rem; }
+  .sms { background:#e8f5e9; border:2px solid var(--vert); border-radius:14px 14px 14px 2px; padding:10px 14px; margin-bottom:12px; max-width:420px; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; margin-top:6px; }
+  th, td { border:1px solid #d5dbe3; padding:6px 8px; text-align:left; vertical-align:middle; }
+  th { background:#eef1f5; color:var(--bleu); }
+  .plan { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-top:8px; }
+  .allee { background:#f4f6f9; border-radius:8px; padding:6px; text-align:center; }
+  .allee .nom { font-weight:bold; color:var(--bleu); font-size:.85rem; margin-bottom:4px; }
+  .racks { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+  .emp { border:1px solid #c9d1db; background:#fff; border-radius:4px; font-size:.68rem; padding:6px 0; cursor:pointer; position:relative; min-height:30px; }
+  .emp.cible { background:#fff4e5; border-color:var(--orange); font-weight:bold; }
+  .emp.clic { background:var(--bleu); color:#fff; }
+  .emp .ordre { position:absolute; top:-7px; right:-5px; background:var(--orange); color:#fff; border-radius:9px; font-size:.65rem; padding:0 5px; }
+  .depart { text-align:center; font-size:.8rem; color:var(--gris); margin-top:6px; }
+  .etagere { border:2px solid #b98b4e; background:#f6ead8; border-radius:8px; padding:10px; margin:8px 0 14px; }
+  .etagere .adr { font-weight:bold; color:var(--bleu); }
+  .choixArt { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0; }
+  .art { border:2px solid #d5dbe3; background:#fff; border-radius:8px; padding:8px 10px; cursor:pointer; font-size:.9rem; text-align:left; }
+  .art.choisi { border-color:var(--bleu); background:#e8eef6; }
+  .art .ic { font-size:1.4rem; margin-right:6px; vertical-align:middle; }
+  .decision label { display:block; border:2px solid #d5dbe3; border-radius:8px; padding:10px 12px; margin-bottom:8px; cursor:pointer; }
+  .decision input { margin-right:8px; }
+  .ok { color:var(--vert); font-weight:bold; } .ko { color:var(--rouge); font-weight:bold; }
+  .correction { border-left:5px solid #2b6cb0; background:#eef4fb; padding:12px 14px; border-radius:0 8px 8px 0; margin-top:12px; }
+  .score { text-align:center; font-size:2.6rem; font-weight:bold; margin:8px 0; }
+  .cache { display:none !important; }
+  .actions { display:flex; justify-content:flex-end; gap:10px; margin-top:14px; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🛒 Préparation de commandes</h1>
+  <p>La bonne référence, la bonne quantité, le bon client · Bac Pro Métiers de la logistique · C2.1 · C2.2 · <a href="../" style="color:#fff">tous les jeux</a></p>
+</header>
+<main>
+  <section id="ecranAccueil" class="carte">
+    <h2>Tu es préparateur chez ÔFil de l'eau</h2>
+    <p>Cinq commandes t'attendent, du débutant à l'expert. Selon les étapes, tu devras :</p>
+    <ol>
+      <li><strong>organiser ton parcours</strong> : cliquer les adresses dans le bon ordre, allée A → D, rack 1 puis 2, niveau 0 → 5 ;</li>
+      <li><strong>prélever</strong> : choisir le bon article à l'adresse et la bonne quantité ;</li>
+      <li><strong>réagir</strong> à une rupture ou à un message du client ;</li>
+      <li><strong>expédier</strong> : quantités sur le bon de livraison, reliquat, quai de départ.</li>
+    </ol>
+    <label for="nom" style="display:block;font-weight:bold;margin:16px 0 6px">Ton prénom et ton nom</label>
+    <input type="text" id="nom" placeholder="Ex. : Yanis Benali" autocomplete="off">
+    <div class="actions"><button class="btn orange" id="demarrer">Commencer</button></div>
+  </section>
+
+  <section id="ecranJeu" class="cache">
+    <div class="barre"><div id="progression"></div></div>
+    <div class="carte">
+      <div class="entete">
+        <h2 id="titre"></h2>
+        <div><span class="niv" id="niveau"></span> <span class="chrono" id="chrono"></span></div>
+      </div>
+      <div class="message" id="contexte"></div>
+      <div id="etape"></div>
+    </div>
+  </section>
+
+  <section id="ecranFin" class="carte cache">
+    <h2>Bilan de tes préparations</h2>
+    <p id="finNom"></p>
+    <div class="score" id="finScore"></div>
+    <p id="finMessage" style="text-align:center"></p>
+    <table><thead><tr><th>Commande</th><th>Niveau</th><th>Points</th></tr></thead><tbody id="finDetail"></tbody></table>
+    <div class="correction"><strong>Pour ton compte rendu :</strong> quelle erreur as-tu faite le plus souvent ? Quelle règle vas-tu appliquer jeudi au plateau pour l'éviter ?</div>
+    <div class="actions"><button class="btn orange" onclick="location.reload()">Rejouer</button></div>
+  </section>
+</main>
+
+<script>
+var ART = {
+  "SP-101": { des: "Ballon de football T5", ic: "⚽" },
+  "SP-104": { des: "Ballon de football T4", ic: "⚽" },
+  "SP-102": { des: "Ballon de basket T7", ic: "🏀" },
+  "SP-103": { des: "Ballon de volley", ic: "🏐" },
+  "SP-201": { des: "Plots de marquage (lot de 10)", ic: "🔶" },
+  "SP-202": { des: "Chasubles (lot de 5)", ic: "🦺" },
+  "SP-203": { des: "Sifflet d'arbitre", ic: "📯" },
+  "SP-301": { des: "Corde à sauter", ic: "🪢" },
+  "SP-302": { des: "Tapis de gym pliable", ic: "🧘" },
+  "SP-303": { des: "Haltère 2 kg", ic: "🏋️" },
+  "SP-401": { des: "Raquette de badminton", ic: "🏸" },
+  "SP-402": { des: "Volants (tube de 6)", ic: "🪶" },
+  "SP-403": { des: "Gourde 75 cl", ic: "🧴" }
+};
+var QUAIS = ["Quai 1 – Île-de-France (messagerie)", "Quai 2 – Province (camion complet)", "Quai 3 – Retrait au comptoir"];
+
+// Clé de tri du parcours : allée, puis rack, puis niveau.
+function cle(a) { var p = a.split("-"); return p[0].charCodeAt(0) * 100 + Number(p[1]) * 10 + Number(p[2]); }
+
+var COMMANDES = [
+  {
+    titre: "Commande 1 – Le bon parcours", niveau: "Débutant",
+    contexte: "Le Club Athlétique de Poissy commande 4 articles. Avant de partir, organise ton parcours.",
+    etapes: [
+      { type: "parcours", lignes: [["SP-403", 6, "D-2-2"], ["SP-101", 4, "A-1-1"], ["SP-202", 3, "B-1-2"], ["SP-301", 5, "C-1-2"]],
+        explication: "On part de la zone de préparation et on suit les allées dans l'ordre (A → D), rack 1 avant rack 2, du bas vers le haut. Pas de retour en arrière : le parcours est plus court et on n'oublie rien." }
+    ]
+  },
+  {
+    titre: "Commande 2 – Le bon article", niveau: "Débutant",
+    contexte: "Le Collège Jean Moulin commande 3 articles. À chaque adresse, prends le bon article et la bonne quantité. Attention aux articles qui se ressemblent.",
+    etapes: [
+      { type: "prelevement", lignes: [
+        { ref: "SP-101", qte: 4, adr: "A-1-1", etagere: [["SP-104", 10], ["SP-101", 12]] },
+        { ref: "SP-203", qte: 5, adr: "B-2-3", etagere: [["SP-203", 10]] },
+        { ref: "SP-402", qte: 2, adr: "D-1-4", etagere: [["SP-401", 8], ["SP-402", 20]] }
+      ], explication: "On lit la référence, pas seulement le dessin : un ballon T4 n'est pas un ballon T5. Et on prend exactement la quantité demandée, ni plus ni moins." }
+    ]
+  },
+  {
+    titre: "Commande 3 – Il en manque", niveau: "Intermédiaire",
+    contexte: "L'association Sport pour Tous commande 4 articles. Parcours, prélèvement… et une surprise en rayon.",
+    etapes: [
+      { type: "parcours", lignes: [["SP-302", 2, "C-2-0"], ["SP-103", 2, "A-2-1"], ["SP-402", 4, "D-1-4"], ["SP-303", 6, "C-1-0"]],
+        explication: "C-1-0 passe avant C-2-0 : dans une même allée, rack 1 avant rack 2." },
+      { type: "prelevement", lignes: [
+        { ref: "SP-103", qte: 2, adr: "A-2-1", etagere: [["SP-103", 5]] },
+        { ref: "SP-303", qte: 6, adr: "C-1-0", etagere: [["SP-303", 4]] }
+      ], explication: "En C-1-0, il n'y a que 4 haltères pour 6 demandés : on prélève les 4, sans compléter avec autre chose." },
+      { type: "decision", question: "Il manque 2 haltères. Que fais-tu ?", options: [
+          "Je complète avec 2 haltères d'un autre poids, le client ne verra pas la différence.",
+          "Je prélève les 4, je préviens le chef d'équipe, et la livraison partira avec un reliquat de 2.",
+          "Je bloque toute la commande jusqu'à ce que les haltères arrivent.",
+          "Je note 6 sur le bon pour ne pas retarder le départ."
+        ], bonne: 1,
+        explication: "On ne substitue jamais un article, et on n'écrit jamais une quantité qu'on n'a pas. On livre ce qu'on a, on crée un reliquat, et le client est prévenu. Bloquer toute la commande pénaliserait le client pour 2 articles." }
+    ]
+  },
+  {
+    titre: "Commande 4 – Le client change d'avis", niveau: "Intermédiaire",
+    contexte: "La commande de la Boutique Sport Évasion est prélevée. Elle n'est pas encore validée dans Odoo quand un SMS arrive.",
+    etapes: [
+      { type: "decision", sms: "Bonjour, pour la commande BC-1205 : finalement 8 tubes de volants au lieu de 6. Merci ! M. Robert",
+        question: "Que fais-tu ?", options: [
+          "Rien : la commande est déjà prélevée, il fallait prévenir avant.",
+          "Je prélève 2 tubes de plus, et j'écris 8 sur le bon de livraison sans toucher à Odoo.",
+          "Je préviens le chef d'équipe, on modifie la commande dans Odoo avant de valider, je prélève 2 tubes de plus et on refait le contrôle.",
+          "Je crée une deuxième commande de 2 tubes qui partira la semaine prochaine."
+        ], bonne: 2,
+        explication: "Tant que la livraison n'est pas validée, on peut modifier la commande. On le fait d'abord dans Odoo, sinon le bon de livraison et le stock seront faux, puis on complète et on recontrôle." },
+      { type: "expedition", client: "Boutique Sport Évasion – retrait au comptoir le 11 janvier à 14 h",
+        lignes: [["SP-401", 6, 6], ["SP-402", 8, 8], ["SP-301", 4, 4]], quai: 2, reliquat: false,
+        explication: "Tout est prélevé : le bon de livraison reprend les quantités réelles. Le client vient chercher sa commande : quai 3, retrait au comptoir." }
+    ]
+  },
+  {
+    titre: "Commande 5 – Le rush", niveau: "Expert", chrono: 180,
+    contexte: "Le Gymnase Saint-Sauveur, à Lille, attend sa commande. Le camion part dans 3 minutes : parcours, prélèvement, expédition.",
+    etapes: [
+      { type: "parcours", lignes: [["SP-201", 1, "B-1-0"], ["SP-303", 6, "C-1-0"], ["SP-101", 2, "A-1-1"], ["SP-302", 4, "C-2-0"], ["SP-203", 2, "B-2-3"]],
+        explication: "Ordre attendu : A-1-1, B-1-0, B-2-3, C-1-0, C-2-0." },
+      { type: "prelevement", lignes: [
+        { ref: "SP-101", qte: 2, adr: "A-1-1", etagere: [["SP-101", 9], ["SP-104", 6]] },
+        { ref: "SP-302", qte: 4, adr: "C-2-0", etagere: [["SP-302", 3]] },
+        { ref: "SP-203", qte: 2, adr: "B-2-3", etagere: [["SP-203", 7]] }
+      ], explication: "En C-2-0, seulement 3 tapis pour 4 : on en prend 3. Le reliquat sera d'1 tapis." },
+      { type: "expedition", client: "Gymnase municipal Saint-Sauveur – 20 rue du Molinel, 59000 Lille",
+        lignes: [["SP-201", 1, 1], ["SP-303", 6, 6], ["SP-101", 2, 2], ["SP-302", 4, 3], ["SP-203", 2, 2]], quai: 1, reliquat: true,
+        explication: "Le bon de livraison indique 3 tapis, pas 4, et un reliquat d'1 tapis est créé. Lille est en province : quai 2." }
+    ]
+  }
+];
+
+var etat = { c: 0, e: 0, total: 0, max: 0, ptsCmd: 0, maxCmd: 0, detail: [], nom: "", minuterie: null, reste: 0 };
+var $ = function (id) { return document.getElementById(id); };
+function cree(tag, cls, t) { var e = document.createElement(tag); if (cls) e.className = cls; if (t !== undefined) e.textContent = t; return e; }
+
+function debutCommande() {
+  var C = COMMANDES[etat.c];
+  etat.e = 0; etat.ptsCmd = 0; etat.maxCmd = 0;
+  $("progression").style.width = (etat.c / COMMANDES.length * 100) + "%";
+  $("titre").textContent = C.titre;
+  var n = $("niveau"); n.className = "niv " + C.niveau; n.textContent = C.niveau;
+  $("contexte").textContent = "Message de Sandrine : " + C.contexte;
+  clearInterval(etat.minuterie); $("chrono").textContent = "";
+  if (C.chrono) {
+    etat.reste = C.chrono;
+    var maj = function () {
+      $("chrono").textContent = "⏱ " + Math.floor(etat.reste / 60) + ":" + String(etat.reste % 60).padStart(2, "0");
+      if (etat.reste <= 0) { clearInterval(etat.minuterie); tempsEcoule(); }
+      etat.reste--;
+    };
+    maj(); etat.minuterie = setInterval(maj, 1000);
+  }
+  afficherEtape();
+}
+
+function tempsEcoule() {
+  var z = $("etape");
+  var p = cree("p", "ko", "⏱ Le camion est parti ! Les étapes non terminées ne rapportent pas de points.");
+  z.prepend(p);
+  // On compte les points manquants des étapes restantes.
+  var C = COMMANDES[etat.c];
+  for (var k = etat.corrige ? etat.e + 1 : etat.e; k < C.etapes.length; k++) etat.maxCmd += pointsMax(C.etapes[k]);
+  z.querySelectorAll("button, input, select").forEach(function (b) { b.disabled = true; });
+  var act = cree("div", "actions"), b = cree("button", "btn orange", "Continuer");
+  b.onclick = finCommande; act.appendChild(b); z.appendChild(act);
+}
+
+function pointsMax(E) {
+  if (E.type === "parcours") return E.lignes.length;
+  if (E.type === "prelevement") return E.lignes.length * 2;
+  if (E.type === "decision") return 3;
+  if (E.type === "expedition") return E.lignes.length + 2;
+  return 0;
+}
+
+function afficherEtape() {
+  var E = COMMANDES[etat.c].etapes[etat.e], z = $("etape");
+  etat.corrige = false;
+  z.replaceChildren();
+  if (E.type === "parcours") etapeParcours(E, z);
+  else if (E.type === "prelevement") etapePrelevement(E, z);
+  else if (E.type === "decision") etapeDecision(E, z);
+  else etapeExpedition(E, z);
+}
+
+function boutonValider(z, fn) {
+  var act = cree("div", "actions"), b = cree("button", "btn", "Valider");
+  b.onclick = function () { b.disabled = true; fn(); };
+  act.appendChild(b); z.appendChild(act);
+}
+
+function correction(z, pts, max, explication) {
+  etat.ptsCmd += pts; etat.maxCmd += max; etat.corrige = true;
+  z.querySelectorAll("input, select, .emp, .art").forEach(function (b) { b.disabled = true; b.style.pointerEvents = "none"; });
+  var c = cree("div", "correction");
+  c.appendChild(cree("p", pts === max ? "ok" : "ko", (pts === max ? "✔ " : "✘ ") + "Points : " + pts + " / " + max));
+  c.appendChild(document.createTextNode(explication));
+  z.appendChild(c);
+  var C = COMMANDES[etat.c], dernier = etat.e === C.etapes.length - 1;
+  var act = cree("div", "actions"), b = cree("button", "btn orange", dernier ? "Commande suivante" : "Étape suivante");
+  b.onclick = function () { if (dernier) finCommande(); else { etat.e++; afficherEtape(); } };
+  act.appendChild(b); z.appendChild(act);
+  c.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function etapeParcours(E, z) {
+  z.appendChild(cree("h3", null, "🗺️ Organise ton parcours"));
+  z.appendChild(cree("p", "aide", "Clique les adresses du bon de préparation dans l'ordre où tu vas les visiter. Un nouveau clic sur une adresse l'enlève."));
+  var t = cree("table"), h = cree("tr");
+  ["Article", "Qté", "Adresse"].forEach(function (x) { h.appendChild(cree("th", null, x)); }); t.appendChild(h);
+  E.lignes.forEach(function (l) { var tr = cree("tr"); tr.appendChild(cree("td", null, l[0] + " – " + ART[l[0]].des)); tr.appendChild(cree("td", null, String(l[1]))); tr.appendChild(cree("td", null, l[2])); t.appendChild(tr); });
+  z.appendChild(t);
+  var cibles = E.lignes.map(function (l) { return l[2]; }), ordre = [], btns = {};
+  var plan = cree("div", "plan");
+  ["A", "B", "C", "D"].forEach(function (a) {
+    var al = cree("div", "allee"); al.appendChild(cree("div", "nom", "Allée " + a));
+    var racks = cree("div", "racks");
+    for (var niv = 5; niv >= 0; niv--) {
+      [1, 2].forEach(function (r) {
+        var adr = a + "-" + r + "-" + niv, b = cree("button", "emp" + (cibles.indexOf(adr) >= 0 ? " cible" : ""), adr);
+        btns[adr] = b;
+        b.onclick = function () {
+          var i = ordre.indexOf(adr);
+          if (i >= 0) ordre.splice(i, 1); else ordre.push(adr);
+          Object.keys(btns).forEach(function (k) {
+            var bb = btns[k], o = bb.querySelector(".ordre"); if (o) o.remove();
+            var pos = ordre.indexOf(k); bb.classList.toggle("clic", pos >= 0);
+            if (pos >= 0) bb.appendChild(cree("span", "ordre", String(pos + 1)));
+          });
+        };
+        racks.appendChild(b);
+      });
+    }
+    al.appendChild(racks); plan.appendChild(al);
+  });
+  z.appendChild(plan);
+  z.appendChild(cree("div", "depart", "⬇ Zone de préparation : départ et retour ⬇"));
+  boutonValider(z, function () {
+    var bon = cibles.slice().sort(function (x, y) { return cle(x) - cle(y); }), pts = 0;
+    bon.forEach(function (a, k) { if (ordre[k] === a) pts++; });
+    if (ordre.length !== bon.length) pts = Math.min(pts, Math.max(0, bon.length - Math.abs(ordre.length - bon.length)));
+    var c = cree("p", null, "Ton parcours : " + (ordre.join(" → ") || "aucun") + ". Parcours attendu : " + bon.join(" → ") + ".");
+    z.appendChild(c);
+    correction(z, pts, bon.length, E.explication);
+  });
+}
+
+function etapePrelevement(E, z) {
+  z.appendChild(cree("h3", null, "🧺 Prélève"));
+  z.appendChild(cree("p", "aide", "À chaque adresse, touche l'article demandé, puis indique la quantité que tu prends. S'il n'y en a pas assez, prends ce qu'il y a."));
+  var choix = [];
+  E.lignes.forEach(function (l, k) {
+    var et = cree("div", "etagere");
+    et.appendChild(cree("div", "adr", "📍 " + l.adr + " — à prélever : " + l.qte + " × " + ART[l.ref].des + " (" + l.ref + ")"));
+    var zone = cree("div", "choixArt"); choix[k] = { ref: null };
+    l.etagere.forEach(function (s) {
+      var b = cree("button", "art"); b.appendChild(cree("span", "ic", ART[s[0]].ic));
+      b.appendChild(document.createTextNode(ART[s[0]].des + " · " + s[0] + " · stock : " + s[1]));
+      b.onclick = function () { zone.querySelectorAll(".art").forEach(function (x) { x.classList.remove("choisi"); }); b.classList.add("choisi"); choix[k].ref = s[0]; };
+      zone.appendChild(b);
+    });
+    et.appendChild(zone);
+    var p = cree("p", null, "Quantité prélevée : "), inp = cree("input"); inp.type = "number"; inp.min = "0"; inp.inputMode = "numeric";
+    p.appendChild(inp); et.appendChild(p); choix[k].inp = inp;
+    z.appendChild(et);
+  });
+  boutonValider(z, function () {
+    var pts = 0, t = cree("table"), h = cree("tr");
+    ["Adresse", "Ton article", "Ta quantité", "Attendu"].forEach(function (x) { h.appendChild(cree("th", null, x)); }); t.appendChild(h);
+    E.lignes.forEach(function (l, k) {
+      var dispo = l.etagere.filter(function (s) { return s[0] === l.ref; })[0][1];
+      var att = Math.min(l.qte, dispo), q = choix[k].inp.value === "" ? null : Number(choix[k].inp.value);
+      var okRef = choix[k].ref === l.ref, okQ = q === att;
+      if (okRef) pts++; if (okQ) pts++;
+      var tr = cree("tr");
+      tr.appendChild(cree("td", null, l.adr));
+      tr.appendChild(cree("td", okRef ? "ok" : "ko", choix[k].ref || "–"));
+      tr.appendChild(cree("td", okQ ? "ok" : "ko", q === null ? "–" : String(q)));
+      tr.appendChild(cree("td", null, l.ref + " × " + att));
+      t.appendChild(tr);
+    });
+    z.appendChild(t);
+    correction(z, pts, E.lignes.length * 2, E.explication);
+  });
+}
+
+function etapeDecision(E, z) {
+  if (E.sms) { z.appendChild(cree("div", "sms", "📱 " + E.sms)); }
+  z.appendChild(cree("h3", null, "🤔 " + E.question));
+  var d = cree("div", "decision");
+  E.options.forEach(function (o, k) {
+    var lab = cree("label"), r = cree("input"); r.type = "radio"; r.name = "dec"; r.value = String(k);
+    lab.appendChild(r); lab.appendChild(document.createTextNode(o)); d.appendChild(lab);
+  });
+  z.appendChild(d);
+  boutonValider(z, function () {
+    var s = z.querySelector("input[name=dec]:checked"), juste = s && Number(s.value) === E.bonne;
+    z.appendChild(cree("p", null, "Bonne réponse : " + E.options[E.bonne]));
+    correction(z, juste ? 3 : 0, 3, E.explication);
+  });
+}
+
+function etapeExpedition(E, z) {
+  z.appendChild(cree("h3", null, "🚚 Expédie"));
+  z.appendChild(cree("p", null, "Client : " + E.client));
+  z.appendChild(cree("p", "aide", "Remplis les quantités du bon de livraison d'après ce qui a été réellement prélevé, puis choisis le quai."));
+  var t = cree("table"), h = cree("tr");
+  ["Article", "Commandé", "Prélevé", "Qté sur le bon de livraison"].forEach(function (x) { h.appendChild(cree("th", null, x)); }); t.appendChild(h);
+  var ins = [];
+  E.lignes.forEach(function (l) {
+    var tr = cree("tr"); tr.appendChild(cree("td", null, l[0] + " – " + ART[l[0]].des)); tr.appendChild(cree("td", null, String(l[1]))); tr.appendChild(cree("td", null, String(l[2])));
+    var td = cree("td"), inp = cree("input"); inp.type = "number"; inp.min = "0"; inp.inputMode = "numeric"; td.appendChild(inp); tr.appendChild(td); ins.push(inp); t.appendChild(tr);
+  });
+  z.appendChild(t);
+  var p1 = cree("p", null, "Reliquat à créer dans Odoo ? "), rel = cree("select");
+  [["", "– choisis –"], ["oui", "Oui"], ["non", "Non"]].forEach(function (o) { var op = cree("option", null, o[1]); op.value = o[0]; rel.appendChild(op); });
+  p1.appendChild(rel); z.appendChild(p1);
+  var p2 = cree("p", null, "Quai de départ : "), q = cree("select");
+  var o0 = cree("option", null, "– choisis –"); o0.value = ""; q.appendChild(o0);
+  QUAIS.forEach(function (x, k) { var op = cree("option", null, x); op.value = String(k); q.appendChild(op); });
+  p2.appendChild(q); z.appendChild(p2);
+  boutonValider(z, function () {
+    var pts = 0;
+    E.lignes.forEach(function (l, k) { var ok = ins[k].value !== "" && Number(ins[k].value) === l[2]; if (ok) pts++; ins[k].style.borderColor = ok ? "var(--vert)" : "var(--rouge)"; });
+    var okRel = rel.value === (E.reliquat ? "oui" : "non"), okQ = q.value !== "" && Number(q.value) === E.quai;
+    if (okRel) pts++; if (okQ) pts++;
+    z.appendChild(cree("p", okRel ? "ok" : "ko", "Reliquat : " + (E.reliquat ? "oui" : "non")));
+    z.appendChild(cree("p", okQ ? "ok" : "ko", "Quai attendu : " + QUAIS[E.quai]));
+    correction(z, pts, E.lignes.length + 2, E.explication);
+  });
+}
+
+function finCommande() {
+  clearInterval(etat.minuterie);
+  var C = COMMANDES[etat.c];
+  etat.total += etat.ptsCmd; etat.max += etat.maxCmd;
+  etat.detail.push([C.titre, C.niveau, etat.ptsCmd + " / " + etat.maxCmd]);
+  etat.c++;
+  if (etat.c < COMMANDES.length) { debutCommande(); window.scrollTo(0, 0); } else fin();
+}
+
+function fin() {
+  $("ecranJeu").classList.add("cache"); $("ecranFin").classList.remove("cache");
+  var note = Math.round(etat.total / etat.max * 20 * 10) / 10;
+  $("finNom").textContent = etat.nom ? "Préparateur : " + etat.nom : "";
+  var s = $("finScore"); s.textContent = note + " / 20"; s.style.color = note >= 10 ? "var(--vert)" : "var(--rouge)";
+  $("finMessage").textContent = note >= 16 ? "Excellent : tes clients reçoivent exactement ce qu'ils ont commandé." : note >= 10 ? "Bien : relis les étapes où tu as perdu des points." : "À retravailler : relis la fiche sur la préparation de commandes, puis rejoue.";
+  etat.detail.forEach(function (d) { var tr = cree("tr"); d.forEach(function (x) { tr.appendChild(cree("td", null, x)); }); $("finDetail").appendChild(tr); });
+  window.scrollTo(0, 0);
+}
+
+$("demarrer").onclick = function () {
+  etat.nom = $("nom").value.trim();
+  $("ecranAccueil").classList.add("cache"); $("ecranJeu").classList.remove("cache");
+  debutCommande();
+};
+</script>
+</body>
+</html>
