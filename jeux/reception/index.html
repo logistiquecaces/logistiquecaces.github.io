@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jeu – Contrôle de réception</title>
+<style>
+  :root { --bleu:#1e3a5f; --orange:#f28c28; --vert:#1f9d55; --rouge:#d64545; --gris:#6b7785; --fond:#f4f6f9; --b1:#2b6cb0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Arial, Helvetica, sans-serif; background:var(--fond); color:#1f2933; line-height:1.5; }
+  header { background:var(--bleu); color:#fff; padding:20px 16px; text-align:center; border-bottom:6px solid var(--orange); }
+  header h1 { margin:0 0 4px; font-size:1.5rem; }
+  header p { margin:0; opacity:.85; font-size:.95rem; }
+  header a { color:#fff; }
+  main { max-width:860px; margin:0 auto; padding:20px 16px 40px; }
+  .carte { background:#fff; border-radius:10px; padding:18px; margin-bottom:16px; box-shadow:0 2px 8px rgba(0,0,0,.07); }
+  h2 { margin:0 0 10px; color:var(--bleu); font-size:1.2rem; }
+  h3 { margin:0 0 8px; color:var(--bleu); font-size:1rem; }
+  .aide { font-size:.88rem; color:var(--gris); }
+  .btn { background:var(--bleu); color:#fff; border:none; border-radius:8px; padding:13px 20px; font-size:1rem; font-weight:bold; cursor:pointer; }
+  .btn:disabled { background:#aab4c0; cursor:not-allowed; }
+  .btn.orange { background:var(--orange); }
+  input[type=text] { width:100%; padding:12px; font-size:1rem; border:2px solid #d5dbe3; border-radius:8px; }
+  input[type=number] { width:80px; padding:8px; font-size:1rem; border:2px solid #d5dbe3; border-radius:6px; text-align:center; }
+  input:focus, select:focus { outline:none; border-color:var(--bleu); }
+  select { width:100%; padding:10px; font-size:.95rem; border:2px solid #d5dbe3; border-radius:8px; background:#fff; }
+  .entete { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .niv { display:inline-block; font-size:.78rem; font-weight:bold; color:#fff; padding:3px 10px; border-radius:12px; }
+  .niv.Débutant { background:var(--vert); } .niv.Intermédiaire { background:var(--orange); } .niv.Expert { background:var(--rouge); }
+  .barre { height:8px; background:#e3e8ef; border-radius:4px; overflow:hidden; margin-bottom:14px; }
+  .barre div { height:100%; background:var(--orange); transition:width .3s; }
+  .chrono { font-weight:bold; font-size:1.1rem; color:var(--rouge); }
+  .message { background:#fff8ec; border-left:5px solid var(--orange); padding:10px 14px; border-radius:0 8px 8px 0; margin-bottom:14px; font-size:.95rem; }
+  .docs { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:640px) { .docs { grid-template-columns:1fr; } }
+  .doc { border:2px solid #d5dbe3; border-radius:8px; padding:10px 12px; background:#fafbfc; }
+  .doc .type { font-size:.75rem; font-weight:bold; text-transform:uppercase; letter-spacing:.04em; color:var(--gris); }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; margin-top:6px; }
+  th, td { border:1px solid #d5dbe3; padding:6px 8px; text-align:left; vertical-align:middle; }
+  th { background:#eef1f5; color:var(--bleu); }
+  .quai { display:flex; flex-wrap:wrap; gap:12px; margin-top:8px; }
+  .colis { border:3px solid #b98b4e; background:#f6ead8; border-radius:6px; padding:8px 10px; min-width:150px; flex:1 1 180px; }
+  .colis.ecrase { border-style:dashed; border-color:var(--rouge); background:#fbe6e6; transform:rotate(-1deg); }
+  .colis .tete { font-weight:bold; font-size:.85rem; margin-bottom:6px; }
+  .colis .alerte { color:var(--rouge); font-weight:bold; font-size:.8rem; }
+  .lot { margin-bottom:6px; }
+  .lot .nom { font-size:.78rem; color:#5a4630; }
+  .u { display:inline-block; position:relative; font-size:1.6rem; width:34px; text-align:center; cursor:default; user-select:none; }
+  .u.abime { filter:grayscale(.7); }
+  .u.abime::after { content:"💥"; position:absolute; right:-2px; top:-6px; font-size:.85rem; }
+  .u small { position:absolute; left:0; right:0; bottom:-4px; font-size:.55rem; font-weight:bold; color:var(--bleu); }
+  .vide { color:var(--gris); font-style:italic; }
+  .saisie td:last-child { text-align:center; }
+  .decision label { display:block; border:2px solid #d5dbe3; border-radius:8px; padding:10px 12px; margin-bottom:8px; cursor:pointer; }
+  .decision input { margin-right:8px; }
+  .ok { color:var(--vert); font-weight:bold; } .ko { color:var(--rouge); font-weight:bold; }
+  .correction { border-left:5px solid var(--b1); background:#eef4fb; padding:12px 14px; border-radius:0 8px 8px 0; margin-top:12px; }
+  .score { text-align:center; font-size:2.6rem; font-weight:bold; margin:8px 0; }
+  .cache { display:none !important; }
+  .actions { display:flex; justify-content:flex-end; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  .legende { font-size:.85rem; background:#f4f6f9; border-radius:8px; padding:8px 12px; margin-top:8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📦 Contrôle de réception</h1>
+  <p>On contrôle d'abord, on signe ensuite · Bac Pro Métiers de la logistique · C1.4</p>
+</header>
+<main>
+
+  <section id="ecranAccueil" class="carte">
+    <h2>Tu es réceptionnaire chez ÔFil de l'eau</h2>
+    <p>Six camions de Sport Pro Distribution arrivent, du plus simple au plus difficile. Pour chaque livraison :</p>
+    <ol>
+      <li>compare la <strong>commande d'achat</strong>, le <strong>bon de livraison</strong> et ce qu'il y a <strong>sur le quai</strong> ;</li>
+      <li>compte les colis et les articles <strong>conformes et en bon état</strong> ;</li>
+      <li>décide : signer sans réserve, signer avec réserves, ou refuser ;</li>
+      <li>si tu signes avec réserves, choisis la réserve <strong>la plus précise</strong>.</li>
+    </ol>
+    <div class="legende">Un article marqué 💥 est abîmé. Un carton en pointillés rouges est écrasé. Lis bien les références : une taille ou un modèle peut être faux.</div>
+    <label for="nom" style="display:block;font-weight:bold;margin:16px 0 6px">Ton prénom et ton nom</label>
+    <input type="text" id="nom" placeholder="Ex. : Lina Martin" autocomplete="off">
+    <div class="actions"><button class="btn orange" id="demarrer">Commencer</button></div>
+  </section>
+
+  <section id="ecranJeu" class="cache">
+    <div class="barre"><div id="progression"></div></div>
+    <div class="carte">
+      <div class="entete">
+        <h2 id="titre"></h2>
+        <div><span class="niv" id="niveau"></span> <span class="chrono" id="chrono"></span></div>
+      </div>
+      <div class="message" id="contexte"></div>
+      <div class="docs">
+        <div class="doc"><span class="type">Commande d'achat (ce qu'on a commandé)</span><div id="docCommande"></div></div>
+        <div class="doc"><span class="type">Bon de livraison Sport Pro (ce qu'ils disent envoyer)</span><div id="docBL"></div></div>
+      </div>
+    </div>
+
+    <div class="carte">
+      <h3>🚚 Sur le quai</h3>
+      <div class="quai" id="quai"></div>
+    </div>
+
+    <div class="carte" id="zoneSaisie">
+      <h3>✍️ Ta fiche de réception</h3>
+      <table class="saisie">
+        <thead><tr><th>Article</th><th>Qté commandée</th><th>Qté reçue conforme et en bon état</th></tr></thead>
+        <tbody id="lignesSaisie"></tbody>
+      </table>
+      <p style="margin:12px 0 4px"><strong>Nombre de colis reçus :</strong> <input type="number" id="colisRecus" min="0" inputmode="numeric"></p>
+
+      <h3 style="margin-top:16px">Ta décision</h3>
+      <div class="decision">
+        <label><input type="radio" name="decision" value="sans">Je signe sans réserve : tout est conforme.</label>
+        <label><input type="radio" name="decision" value="avec">Je signe avec réserves.</label>
+        <label><input type="radio" name="decision" value="refus">Je refuse toute la livraison.</label>
+      </div>
+      <div id="blocReserve" class="cache">
+        <label for="reserve" style="display:block;font-weight:bold;margin:8px 0 6px">La réserve que j'écris sur la lettre de voiture :</label>
+        <select id="reserve"></select>
+      </div>
+      <div class="actions"><button class="btn" id="valider">Valider ma réception</button></div>
+    </div>
+
+    <div class="carte cache" id="zoneCorrection"></div>
+  </section>
+
+  <section id="ecranFin" class="carte cache">
+    <h2>Bilan de tes réceptions</h2>
+    <p id="finNom"></p>
+    <div class="score" id="finScore"></div>
+    <p id="finMessage" style="text-align:center"></p>
+    <table><thead><tr><th>Livraison</th><th>Niveau</th><th>Points</th></tr></thead><tbody id="finDetail"></tbody></table>
+    <div class="correction">
+      <strong>Pour ton compte rendu :</strong> quelle livraison t'a posé le plus de difficulté ? Pourquoi ? Que ferais-tu autrement la prochaine fois ?
+    </div>
+    <div class="actions"><button class="btn orange" onclick="location.reload()">Rejouer</button></div>
+  </section>
+</main>
+
+<script>
+var ART = {
+  "SP-101": { des: "Ballon de football T5", ic: "⚽" },
+  "SP-104": { des: "Ballon de football T4", ic: "⚽", tag: "T4" },
+  "SP-102": { des: "Ballon de basket T7", ic: "🏀" },
+  "SP-202": { des: "Chasubles (lot de 5)", ic: "🦺" },
+  "SP-301": { des: "Corde à sauter", ic: "🪢" },
+  "SP-401": { des: "Raquette de badminton", ic: "🏸" },
+  "SP-403": { des: "Gourde 75 cl", ic: "🧴" }
+};
+// Pour SP-101, on affiche aussi la taille, pour que la différence avec SP-104 soit visible.
+ART["SP-101"].tag = "T5";
+
+var LIVRAISONS = [
+  {
+    titre: "Livraison 1 – Une livraison sans histoire", niveau: "Débutant",
+    contexte: "Le chauffeur dépose 2 colis. Contrôle tout avant de signer.",
+    commande: [["SP-101", 6], ["SP-403", 8]],
+    bl: { colis: 2, lignes: [["SP-101", 6], ["SP-403", 8]] },
+    quai: [ { etat: "ok", lots: [["SP-101", 6, 0]] }, { etat: "ok", lots: [["SP-403", 8, 0]] } ],
+    attendu: { qte: { "SP-101": 6, "SP-403": 8 }, colis: 2, decision: "sans" },
+    reserves: [],
+    explication: "Tout est conforme : bon nombre de colis, bonnes références, bonnes quantités, rien d'abîmé. On signe sans réserve, avec la date et l'heure."
+  },
+  {
+    titre: "Livraison 2 – Il manque quelque chose", niveau: "Débutant",
+    contexte: "Le bon de livraison annonce 10 cordes à sauter. Compte bien.",
+    commande: [["SP-301", 10], ["SP-202", 4]],
+    bl: { colis: 2, lignes: [["SP-301", 10], ["SP-202", 4]] },
+    quai: [ { etat: "ok", lots: [["SP-301", 8, 0]] }, { etat: "ok", lots: [["SP-202", 4, 0]] } ],
+    attendu: { qte: { "SP-301": 8, "SP-202": 4 }, colis: 2, decision: "avec", reserve: 0 },
+    reserves: [
+      "Colis 1 : 8 cordes à sauter reçues sur 10 annoncées. Manque 2.",
+      "Sous réserve de déballage.",
+      "Il manque des articles.",
+      "Colis 1 abîmé."
+    ],
+    explication: "Le colis 1 ne contient que 8 cordes au lieu de 10. On signe avec une réserve précise : quel colis, quel article, combien. « Sous réserve de déballage » ou « il manque des articles » ne prouvent rien."
+  },
+  {
+    titre: "Livraison 3 – Un carton a souffert", niveau: "Intermédiaire",
+    contexte: "Le chauffeur dit que la route était mauvaise. Regarde l'état des colis et des articles.",
+    commande: [["SP-102", 6], ["SP-403", 6]],
+    bl: { colis: 2, lignes: [["SP-102", 6], ["SP-403", 6]] },
+    quai: [ { etat: "ecrase", lots: [["SP-102", 6, 2]] }, { etat: "ok", lots: [["SP-403", 6, 0]] } ],
+    attendu: { qte: { "SP-102": 4, "SP-403": 6 }, colis: 2, decision: "avec", reserve: 1 },
+    reserves: [
+      "Colis 1 écrasé.",
+      "Colis 1 écrasé : 2 ballons de basket abîmés sur 6. 4 en bon état.",
+      "Ballons abîmés, voir avec le fournisseur.",
+      "Sous réserve de contrôle."
+    ],
+    explication: "Le colis 1 est écrasé et 2 ballons sur 6 sont abîmés : seuls 4 sont en bon état. Les 2 ballons abîmés vont en zone litiges, pas en stock. La réserve dit le colis, le dommage et la quantité."
+  },
+  {
+    titre: "Livraison 4 – Le bon article ?", niveau: "Intermédiaire",
+    contexte: "Le bon de livraison semble conforme à la commande. Mais regarde de près ce qu'il y a dans les cartons.",
+    commande: [["SP-101", 6], ["SP-401", 4]],
+    bl: { colis: 2, lignes: [["SP-101", 6], ["SP-401", 4]] },
+    quai: [ { etat: "ok", lots: [["SP-104", 6, 0]] }, { etat: "ok", lots: [["SP-401", 4, 0]] } ],
+    attendu: { qte: { "SP-101": 0, "SP-401": 4 }, colis: 2, decision: "avec", reserve: 2 },
+    reserves: [
+      "Ballons de football conformes.",
+      "Erreur de livraison.",
+      "Colis 1 : 6 ballons de football T4 livrés au lieu des 6 ballons T5 commandés.",
+      "Colis 1 : ballons abîmés."
+    ],
+    explication: "C'est le contrôle de conformité : les ballons livrés sont des T4, pas les T5 commandés. Aucun ballon T5 conforme n'a été reçu (0). Les T4 sont isolés, et le fournisseur est prévenu pour un échange."
+  },
+  {
+    titre: "Livraison 5 – Compte les colis", niveau: "Intermédiaire",
+    contexte: "Le bon de livraison annonce 3 colis. Le chauffeur est pressé et vous tend déjà le stylo.",
+    commande: [["SP-403", 12], ["SP-202", 3], ["SP-301", 5]],
+    bl: { colis: 3, lignes: [["SP-403", 12], ["SP-202", 3], ["SP-301", 5]] },
+    quai: [ { etat: "ok", lots: [["SP-403", 12, 0]] }, { etat: "ok", lots: [["SP-202", 3, 0]] } ],
+    attendu: { qte: { "SP-403": 12, "SP-202": 3, "SP-301": 0 }, colis: 2, decision: "avec", reserve: 3 },
+    reserves: [
+      "Livraison incomplète.",
+      "Il manque un carton, à voir.",
+      "Signé en attendant le contrôle.",
+      "2 colis reçus sur 3 annoncés. Manque le colis des 5 cordes à sauter."
+    ],
+    explication: "Premier contrôle : le nombre de colis. 3 annoncés, 2 sur le quai. On ne signe pas « 3 colis ». La réserve précise le colis manquant et son contenu."
+  },
+  {
+    titre: "Livraison 6 – Le grand déchargement", niveau: "Expert", chrono: 150,
+    contexte: "4 colis, 4 références, et le chauffeur repart dans 2 minutes 30. Tout doit être contrôlé avant qu'il parte.",
+    commande: [["SP-101", 8], ["SP-102", 4], ["SP-401", 6], ["SP-403", 10]],
+    bl: { colis: 4, lignes: [["SP-101", 8], ["SP-102", 4], ["SP-401", 6], ["SP-403", 10]] },
+    quai: [
+      { etat: "ok", lots: [["SP-101", 8, 1]] },
+      { etat: "ok", lots: [["SP-102", 4, 0]] },
+      { etat: "ecrase", lots: [["SP-401", 6, 2]] },
+      { etat: "ok", lots: [["SP-403", 9, 0]] }
+    ],
+    attendu: { qte: { "SP-101": 7, "SP-102": 4, "SP-401": 4, "SP-403": 9 }, colis: 4, decision: "avec", reserve: 0 },
+    reserves: [
+      "Colis 1 : 1 ballon de football abîmé. Colis 3 écrasé : 2 raquettes cassées. Colis 4 : 9 gourdes au lieu de 10.",
+      "Colis 3 écrasé : 2 raquettes cassées.",
+      "Plusieurs anomalies, voir avec le fournisseur.",
+      "Colis 4 : manque 1 gourde."
+    ],
+    explication: "Trois anomalies à la fois : 1 ballon abîmé (colis 1), 2 raquettes cassées dans un carton écrasé (colis 3), 1 gourde manquante (colis 4). Une réserve incomplète laisse l'entreprise payer ce qui n'est pas noté. Sous pression, on reste méthodique : colis par colis."
+  }
+];
+
+var etat = { i: 0, total: 0, max: 0, detail: [], nom: "", minuterie: null, reste: 0 };
+var $ = function (id) { return document.getElementById(id); };
+
+function texte(el, t) { el.textContent = t; return el; }
+function cree(tag, cls, t) { var e = document.createElement(tag); if (cls) e.className = cls; if (t !== undefined) e.textContent = t; return e; }
+
+function tableau(lignes, avecColis, colis) {
+  var t = cree("table"), h = cree("tr");
+  ["Réf.", "Désignation", "Qté"].forEach(function (x) { h.appendChild(cree("th", null, x)); });
+  t.appendChild(h);
+  lignes.forEach(function (l) {
+    var tr = cree("tr");
+    tr.appendChild(cree("td", null, l[0]));
+    tr.appendChild(cree("td", null, ART[l[0]].des));
+    tr.appendChild(cree("td", null, String(l[1])));
+    t.appendChild(tr);
+  });
+  var box = cree("div"); box.appendChild(t);
+  if (avecColis) box.appendChild(cree("p", "aide", "Nombre de colis annoncés : " + colis));
+  return box;
+}
+
+function afficher() {
+  var L = LIVRAISONS[etat.i];
+  $("progression").style.width = (etat.i / LIVRAISONS.length * 100) + "%";
+  texte($("titre"), L.titre);
+  var n = $("niveau"); n.className = "niv " + L.niveau; texte(n, L.niveau);
+  texte($("contexte"), "Message de Sandrine : " + L.contexte);
+  $("docCommande").replaceChildren(tableau(L.commande, false));
+  $("docBL").replaceChildren(tableau(L.bl.lignes, true, L.bl.colis));
+
+  var quai = $("quai"); quai.replaceChildren();
+  L.quai.forEach(function (c, k) {
+    var d = cree("div", "colis" + (c.etat === "ecrase" ? " ecrase" : ""));
+    d.appendChild(cree("div", "tete", "Colis " + (k + 1)));
+    if (c.etat === "ecrase") d.appendChild(cree("div", "alerte", "⚠️ carton écrasé"));
+    c.lots.forEach(function (lot) {
+      var a = ART[lot[0]], box = cree("div", "lot");
+      box.appendChild(cree("div", "nom", lot[0] + " – " + a.des));
+      for (var u = 0; u < lot[1]; u++) {
+        var s = cree("span", "u" + (u < lot[2] ? " abime" : ""), a.ic);
+        if (a.tag) s.appendChild(cree("small", null, a.tag));
+        s.title = u < lot[2] ? "Article abîmé" : a.des;
+        box.appendChild(s);
+      }
+      d.appendChild(box);
+    });
+    quai.appendChild(d);
+  });
+
+  var corps = $("lignesSaisie"); corps.replaceChildren();
+  L.commande.forEach(function (l) {
+    var tr = cree("tr");
+    tr.appendChild(cree("td", null, l[0] + " – " + ART[l[0]].des));
+    tr.appendChild(cree("td", null, String(l[1])));
+    var td = cree("td"), inp = cree("input");
+    inp.type = "number"; inp.min = "0"; inp.inputMode = "numeric"; inp.dataset.ref = l[0];
+    td.appendChild(inp); tr.appendChild(td); corps.appendChild(tr);
+  });
+  $("colisRecus").value = ""; $("colisRecus").disabled = false; $("reserve").disabled = false;
+  document.querySelectorAll('input[name=decision]').forEach(function (r) { r.checked = false; r.disabled = false; });
+  var sel = $("reserve"); sel.replaceChildren();
+  sel.appendChild(cree("option", null, "– Choisis une réserve –")).value = "";
+  L.reserves.forEach(function (r, k) { var o = cree("option", null, r); o.value = String(k); sel.appendChild(o); });
+  $("blocReserve").classList.add("cache");
+  $("zoneSaisie").classList.remove("cache");
+  $("valider").disabled = false;
+  $("zoneCorrection").classList.add("cache");
+
+  clearInterval(etat.minuterie); texte($("chrono"), "");
+  if (L.chrono) {
+    etat.reste = L.chrono;
+    var maj = function () {
+      texte($("chrono"), "⏱ " + Math.floor(etat.reste / 60) + ":" + String(etat.reste % 60).padStart(2, "0"));
+      if (etat.reste <= 0) { clearInterval(etat.minuterie); corriger(true); }
+      etat.reste--;
+    };
+    maj(); etat.minuterie = setInterval(maj, 1000);
+  }
+  window.scrollTo(0, 0);
+}
+
+function corriger(tempsEcoule) {
+  clearInterval(etat.minuterie);
+  var L = LIVRAISONS[etat.i], pts = 0, max = 0;
+  var rapport = cree("div");
+  rapport.appendChild(cree("h3", null, tempsEcoule ? "⏱ Le chauffeur est reparti !" : "Correction"));
+  if (tempsEcoule) rapport.appendChild(cree("p", "ko", "Temps écoulé : ce qui n'était pas noté avant son départ n'est pas couvert par une réserve."));
+
+  var t = cree("table"), h = cree("tr");
+  ["Contrôle", "Ta réponse", "Attendu", ""].forEach(function (x) { h.appendChild(cree("th", null, x)); });
+  t.appendChild(h);
+  function ligne(lib, rep, att, juste, p) {
+    max += p; if (juste) pts += p;
+    var tr = cree("tr");
+    tr.appendChild(cree("td", null, lib)); tr.appendChild(cree("td", null, rep)); tr.appendChild(cree("td", null, att));
+    tr.appendChild(cree("td", juste ? "ok" : "ko", juste ? "✔" : "✘")); t.appendChild(tr);
+  }
+  document.querySelectorAll("#lignesSaisie input").forEach(function (inp) {
+    var ref = inp.dataset.ref, v = inp.value === "" ? null : Number(inp.value);
+    ligne(ref + " en bon état", v === null ? "–" : String(v), String(L.attendu.qte[ref]), v === L.attendu.qte[ref], 1);
+  });
+  var c = $("colisRecus").value === "" ? null : Number($("colisRecus").value);
+  ligne("Colis reçus", c === null ? "–" : String(c), String(L.attendu.colis), c === L.attendu.colis, 1);
+
+  var d = document.querySelector('input[name=decision]:checked');
+  var dv = d ? d.value : null, noms = { sans: "Sans réserve", avec: "Avec réserves", refus: "Refus" };
+  ligne("Décision", dv ? noms[dv] : "–", noms[L.attendu.decision], dv === L.attendu.decision, 2);
+  if (L.attendu.decision === "avec") {
+    var r = $("reserve").value;
+    ligne("Réserve", r === "" || dv !== "avec" ? "–" : L.reserves[Number(r)], L.reserves[L.attendu.reserve], dv === "avec" && Number(r) === L.attendu.reserve && r !== "", 2);
+  }
+  rapport.appendChild(t);
+  var expl = cree("div", "correction"); expl.appendChild(cree("strong", null, "Pourquoi ? ")); expl.appendChild(document.createTextNode(L.explication));
+  if (dv === "refus") expl.appendChild(cree("p", null, "Refuser toute la livraison ne se fait que si elle est entièrement inutilisable ou n'a pas été commandée. Ici, une partie est bonne : on l'accepte et on fait des réserves sur le reste."));
+  rapport.appendChild(expl);
+  rapport.appendChild(cree("p", null, "Points : " + pts + " / " + max));
+
+  etat.total += pts; etat.max += max;
+  etat.detail.push([L.titre, L.niveau, pts + " / " + max]);
+
+  var act = cree("div", "actions"), b = cree("button", "btn orange", etat.i < LIVRAISONS.length - 1 ? "Livraison suivante" : "Voir mon bilan");
+  b.onclick = function () { etat.i++; if (etat.i < LIVRAISONS.length) afficher(); else fin(); };
+  act.appendChild(b); rapport.appendChild(act);
+
+  $("valider").disabled = true;
+  document.querySelectorAll('#zoneSaisie input, #zoneSaisie select').forEach(function (e) { e.disabled = true; });
+  var z = $("zoneCorrection"); z.replaceChildren(rapport); z.classList.remove("cache");
+  z.scrollIntoView({ behavior: "smooth" });
+}
+
+function fin() {
+  $("ecranJeu").classList.add("cache"); $("ecranFin").classList.remove("cache");
+  var note = Math.round(etat.total / etat.max * 20 * 10) / 10;
+  texte($("finNom"), etat.nom ? "Réceptionnaire : " + etat.nom : "");
+  var s = $("finScore"); texte(s, note + " / 20"); s.style.color = note >= 10 ? "var(--vert)" : "var(--rouge)";
+  texte($("finMessage"), note >= 16 ? "Excellent : tu protèges l'entreprise à chaque livraison." : note >= 10 ? "Bien : relis les livraisons où tu as perdu des points." : "À retravailler : relis la fiche ressource sur les réserves, puis rejoue.");
+  var tb = $("finDetail");
+  etat.detail.forEach(function (d) { var tr = cree("tr"); d.forEach(function (x) { tr.appendChild(cree("td", null, x)); }); tb.appendChild(tr); });
+  window.scrollTo(0, 0);
+}
+
+document.querySelectorAll('input[name=decision]').forEach(function (r) {
+  r.addEventListener("change", function () { $("blocReserve").classList.toggle("cache", r.value !== "avec" || !r.checked); });
+});
+$("valider").onclick = function () { corriger(false); };
+$("demarrer").onclick = function () {
+  etat.nom = $("nom").value.trim();
+  $("ecranAccueil").classList.add("cache"); $("ecranJeu").classList.remove("cache");
+  afficher();
+};
+</script>
+</body>
+</html>
