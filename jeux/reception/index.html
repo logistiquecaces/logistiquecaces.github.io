@@ -59,6 +59,7 @@
   .cache { display:none !important; }
   .actions { display:flex; justify-content:flex-end; gap:10px; margin-top:14px; flex-wrap:wrap; }
   .legende { font-size:.85rem; background:#f4f6f9; border-radius:8px; padding:8px 12px; margin-top:8px; }
+  .envoi.ok { color:var(--vert); } .envoi.ko { color:var(--rouge); } .envoi.attente { color:#666; }
 </style>
 </head>
 <body>
@@ -80,6 +81,9 @@
     <div class="legende">Un article marqué 💥 est abîmé. Un carton en pointillés rouges est écrasé. Lis bien les références : une taille ou un modèle peut être faux.</div>
     <label for="nom" style="display:block;font-weight:bold;margin:16px 0 6px">Ton prénom et ton nom</label>
     <input type="text" id="nom" placeholder="Ex. : Lina Martin" autocomplete="off">
+    <label for="classe" style="display:block;font-weight:bold;margin:12px 0 6px">Ta classe</label>
+    <select id="classe"><option value="">-- Choisis ta classe --</option><option>1BACLOG</option><option>TBACLOG</option><option>Autre</option></select>
+    <p id="erreurDepart" style="color:var(--rouge);font-weight:bold" class="cache">Écris ton prénom et ton nom, puis choisis ta classe : sinon ton professeur ne recevra pas ta note.</p>
     <div class="actions"><button class="btn orange" id="demarrer">Commencer</button></div>
   </section>
 
@@ -131,6 +135,7 @@
     <p id="finNom"></p>
     <div class="score" id="finScore"></div>
     <p id="finMessage" style="text-align:center"></p>
+    <p id="finEnvoi" class="envoi" style="text-align:center;font-weight:bold"></p>
     <table><thead><tr><th>Livraison</th><th>Niveau</th><th>Points</th></tr></thead><tbody id="finDetail"></tbody></table>
     <div class="correction">
       <strong>Pour ton compte rendu :</strong> quelle livraison t'a posé le plus de difficulté ? Pourquoi ? Que ferais-tu autrement la prochaine fois ?
@@ -139,6 +144,7 @@
   </section>
 </main>
 
+<script src="../envoi-note.js"></script>
 <script>
 var ART = {
   "SP-101": { des: "Ballon de football T5", ic: "⚽" },
@@ -379,6 +385,7 @@ function corriger(tempsEcoule) {
 function fin() {
   $("ecranJeu").classList.add("cache"); $("ecranFin").classList.remove("cache");
   var note = Math.round(etat.total / etat.max * 20 * 10) / 10;
+  envoyerNote({ code: "JEU-RECEPTION", titre: "Jeu – Réception des marchandises" }, etat.nom, etat.classe, note, etat.total, etat.max);
   texte($("finNom"), etat.nom ? "Réceptionnaire : " + etat.nom : "");
   var s = $("finScore"); texte(s, note + " / 20"); s.style.color = note >= 10 ? "var(--vert)" : "var(--rouge)";
   texte($("finMessage"), note >= 16 ? "Excellent : tu protèges l'entreprise à chaque livraison." : note >= 10 ? "Bien : relis les livraisons où tu as perdu des points." : "À retravailler : relis la fiche ressource sur les réserves, puis rejoue.");
@@ -393,6 +400,9 @@ document.querySelectorAll('input[name=decision]').forEach(function (r) {
 $("valider").onclick = function () { corriger(false); };
 $("demarrer").onclick = function () {
   etat.nom = $("nom").value.trim();
+  etat.classe = $("classe").value;
+  if (!etat.nom || !etat.classe) { $("erreurDepart").classList.remove("cache"); return; }
+  demarrerChrono();
   $("ecranAccueil").classList.add("cache"); $("ecranJeu").classList.remove("cache");
   afficher();
 };

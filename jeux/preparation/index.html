@@ -56,6 +56,7 @@
   .score { text-align:center; font-size:2.6rem; font-weight:bold; margin:8px 0; }
   .cache { display:none !important; }
   .actions { display:flex; justify-content:flex-end; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  .envoi.ok { color:var(--vert); } .envoi.ko { color:var(--rouge); } .envoi.attente { color:#666; }
 </style>
 </head>
 <body>
@@ -75,6 +76,9 @@
     </ol>
     <label for="nom" style="display:block;font-weight:bold;margin:16px 0 6px">Ton prénom et ton nom</label>
     <input type="text" id="nom" placeholder="Ex. : Yanis Benali" autocomplete="off">
+    <label for="classe" style="display:block;font-weight:bold;margin:12px 0 6px">Ta classe</label>
+    <select id="classe"><option value="">-- Choisis ta classe --</option><option>1BACLOG</option><option>TBACLOG</option><option>Autre</option></select>
+    <p id="erreurDepart" style="color:var(--rouge);font-weight:bold" class="cache">Écris ton prénom et ton nom, puis choisis ta classe : sinon ton professeur ne recevra pas ta note.</p>
     <div class="actions"><button class="btn orange" id="demarrer">Commencer</button></div>
   </section>
 
@@ -95,12 +99,14 @@
     <p id="finNom"></p>
     <div class="score" id="finScore"></div>
     <p id="finMessage" style="text-align:center"></p>
+    <p id="finEnvoi" class="envoi" style="text-align:center;font-weight:bold"></p>
     <table><thead><tr><th>Commande</th><th>Niveau</th><th>Points</th></tr></thead><tbody id="finDetail"></tbody></table>
     <div class="correction"><strong>Pour ton compte rendu :</strong> quelle erreur as-tu faite le plus souvent ? Quelle règle vas-tu appliquer jeudi au plateau pour l'éviter ?</div>
     <div class="actions"><button class="btn orange" onclick="location.reload()">Rejouer</button></div>
   </section>
 </main>
 
+<script src="../envoi-note.js"></script>
 <script>
 var ART = {
   "SP-101": { des: "Ballon de football T5", ic: "⚽" },
@@ -409,6 +415,7 @@ function finCommande() {
 function fin() {
   $("ecranJeu").classList.add("cache"); $("ecranFin").classList.remove("cache");
   var note = Math.round(etat.total / etat.max * 20 * 10) / 10;
+  envoyerNote({ code: "JEU-PREPARATION", titre: "Jeu – Préparation de commandes" }, etat.nom, etat.classe, note, etat.total, etat.max);
   $("finNom").textContent = etat.nom ? "Préparateur : " + etat.nom : "";
   var s = $("finScore"); s.textContent = note + " / 20"; s.style.color = note >= 10 ? "var(--vert)" : "var(--rouge)";
   $("finMessage").textContent = note >= 16 ? "Excellent : tes clients reçoivent exactement ce qu'ils ont commandé." : note >= 10 ? "Bien : relis les étapes où tu as perdu des points." : "À retravailler : relis la fiche sur la préparation de commandes, puis rejoue.";
@@ -418,6 +425,9 @@ function fin() {
 
 $("demarrer").onclick = function () {
   etat.nom = $("nom").value.trim();
+  etat.classe = $("classe").value;
+  if (!etat.nom || !etat.classe) { $("erreurDepart").classList.remove("cache"); return; }
+  demarrerChrono();
   $("ecranAccueil").classList.add("cache"); $("ecranJeu").classList.remove("cache");
   debutCommande();
 };
